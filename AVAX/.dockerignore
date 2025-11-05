@@ -1,0 +1,12 @@
+logs/
+*.log
+.git/
+.gitignore
+README.md
+.env
+.DS_Store
+*.md
+docker-compose.yml
+.github/
+build-dockerhub.sh
+

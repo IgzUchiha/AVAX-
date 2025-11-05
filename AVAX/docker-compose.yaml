@@ -1,0 +1,38 @@
+services:
+  fuel-l1-node:
+    image: igz369/fuel-l1-node:latest
+    platform: linux/amd64
+    container_name: fuel-l1-node
+    ports:
+      - "9650:9650"
+      - "9651:9651"
+      - "3000:3000"
+    volumes:
+      - /var/run/tappd.sock:/var/run/tappd.sock
+      - fuel-data:/root/.avalanchego
+      - ./logs:/root/.avalanchego/logs
+    environment:
+      - BLOCKCHAIN_ID=2CBvvuNWUUpC6QSEP4Hxw6imwXvu9dxu9ucgPfy3BaUeimqrnu
+      - VALIDATOR_OWNER=0xA8B60e1E068806F38974a96229Bb6312d182a0fE
+      - PHALA_API_KEY=phak_uqRh1GlGScs69rXsteKFCg8nv53yL-uQ5NjHhxC4xjE
+      - NETWORK_MODE=${NETWORK_MODE:-testnet}
+      - CHAIN_NAME=${CHAIN_NAME:-fuel-l1}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - SUBNET_EVM_VERSION=${SUBNET_EVM_VERSION:-v0.6.8}
+    networks:
+      - fuel-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  fuel-data:
+    driver: local
+
+networks:
+  fuel-network:
+    driver: bridge

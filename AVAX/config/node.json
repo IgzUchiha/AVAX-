@@ -1,0 +1,30 @@
+{
+  "network-id": 1337,
+  "log-level": "info",
+  "log-display-level": "info",
+  "http-host": "0.0.0.0",
+  "http-port": 9650,
+  "staking-port": 9651,
+  "public-ip": "",
+  "health-check-frequency": "30s",
+  "health-check-averager-halflife": "10s",
+  "api-admin-enabled": true,
+  "api-ipcs-enabled": true,
+  "api-keystore-enabled": true,
+  "api-metrics-enabled": true,
+  "api-health-enabled": true,
+  "api-info-enabled": true,
+  "index-enabled": true,
+  "proposervm-use-current-height": true,
+  "throttler-inbound-validator-alloc-size": "10737418240",
+  "throttler-inbound-at-large-alloc-size": "10737418240",
+  "throttler-inbound-node-max-processing-msgs": "100000",
+  "throttler-inbound-bandwidth-refill-rate": "1073741824",
+  "throttler-inbound-bandwidth-max-burst-size": "1073741824",
+  "throttler-inbound-cpu-validator-alloc": "100000",
+  "throttler-inbound-disk-validator-alloc": "10737418240000",
+  "throttler-outbound-validator-alloc-size": "10737418240",
+  "throttler-outbound-at-large-alloc-size": "10737418240"
+}
+
+

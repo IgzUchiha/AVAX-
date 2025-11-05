@@ -1,0 +1,21 @@
+# Logs
+logs/
+*.log
+
+# Deployment artifacts
+deployment-info.json
+
+# Docker and environment
+.env
+
+# OS
+.DS_Store
+
+# Data
+data/
+*.db
+
+# Avalanche
+.avalanchego/
+.avalanche-cli/
+
