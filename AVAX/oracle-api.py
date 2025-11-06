@@ -263,6 +263,12 @@ def fetch_blockchain_data():
             # Default for Avalanche subnet
             currency_symbol = "AVAX"
             chain_name = f"Avalanche Subnet (Chain ID: {chain_id_dec})"
+        elif not chain_id and BLOCKCHAIN_ID:
+            # Fallback: Show FUEL if blockchain ID matches expected FUEL L1 blockchain
+            # Chain ID will be available once blockchain is registered/bootstrapped
+            currency_symbol = "FUEL"
+            chain_name = "FUEL L1 (Bootstrapping...)"
+            print(f"   ⚠️  Chain ID not available yet - blockchain bootstrapping or needs deployment")
         
         # Extract block details
         block_timestamp = None
