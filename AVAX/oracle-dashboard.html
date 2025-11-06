@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUEL L1 Oracle API Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-indicator.online {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-indicator.offline {
+            background: #dc3545;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+            overflow-x: auto;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+        
+        .tab:hover {
+            background: #e9ecef;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 40px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        
+        .metric-card label {
+            display: block;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .metric-card value {
+            display: block;
+            font-size: 1.8em;
+            color: #333;
+            font-weight: 700;
+            word-break: break-all;
+        }
+        
+        .metric-card .sub-value {
+            font-size: 0.9em;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .result-box {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .result-box.success {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .result-box.error {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .update-info {
+            text-align: center;
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 20px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .block-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .block-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .block-item h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        
+        .block-item .meta {
+            font-size: 0.85em;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ FUEL L1 Oracle API Dashboard</h1>
+            <p>Real-time Blockchain Data & Interaction</p>
+            <div class="status-bar">
+                <div>
+                    <span class="status-indicator offline" id="statusDot"></span>
+                    <span id="statusText">Connecting...</span>
+                </div>
+                <div id="lastUpdate">Last update: Never</div>
+                <div id="updateInterval">Update interval: 1s</div>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('overview')">📊 Overview</button>
+            <button class="tab" onclick="switchTab('blocks')">📦 Blocks</button>
+            <button class="tab" onclick="switchTab('query')">🔍 Query</button>
+            <button class="tab" onclick="switchTab('transactions')">💸 Transactions</button>
+            <button class="tab" onclick="switchTab('api')">🔌 API</button>
+        </div>
+        
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="section">
+                <h2>Blockchain Metrics</h2>
+                <div class="metrics-grid" id="metricsGrid">
+                    <div class="metric-card">
+                        <label>Network Status</label>
+                        <value id="networkStatus">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Chain ID</label>
+                        <value id="chainId">-</value>
+                        <div class="sub-value" id="chainIdHex">-</div>
+                    </div>
+                    <div class="metric-card">
+                        <label>Current Block</label>
+                        <value id="blockNumber">-</value>
+                        <div class="sub-value" id="blockNumberHex">-</div>
+                    </div>
+                    <div class="metric-card">
+                        <label>Gas Price</label>
+                        <value id="gasPrice">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Node Version</label>
+                        <value id="nodeVersion">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Network ID</label>
+                        <value id="networkId">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Node ID</label>
+                        <value id="nodeId">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Block Timestamp</label>
+                        <value id="blockTimestamp">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Pending Transactions</label>
+                        <value id="txCount">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Currency Symbol</label>
+                        <value id="currencySymbol">-</value>
+                    </div>
+                    <div class="metric-card">
+                        <label>Chain Name</label>
+                        <value id="chainName">-</value>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Blocks Tab -->
+        <div id="blocks" class="tab-content">
+            <div class="section">
+                <h2>Recent Blocks</h2>
+                <button class="btn btn-primary" onclick="loadRecentBlocks()">Refresh Blocks</button>
+                <div class="block-list" id="blockList">Loading blocks...</div>
+            </div>
+        </div>
+        
+        <!-- Query Tab -->
+        <div id="query" class="tab-content">
+            <div class="section">
+                <h2>Query Blockchain Data</h2>
+                
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" id="queryAddress" placeholder="0x..." value="0xA8B60e1E068806F38974a96229Bb6312d182a0fE">
+                </div>
+                
+                <button class="btn btn-primary" onclick="queryBalance()">Get Balance</button>
+                <button class="btn btn-primary" onclick="queryTransactionCount()">Get Transaction Count</button>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Block Number (decimal or hex)</label>
+                    <input type="text" id="queryBlock" placeholder="12345 or 0x3039">
+                </div>
+                
+                <button class="btn btn-primary" onclick="queryBlock()">Get Block</button>
+                
+                <div class="result-box" id="queryResult">Results will appear here...</div>
+            </div>
+        </div>
+        
+        <!-- Transactions Tab -->
+        <div id="transactions" class="tab-content">
+            <div class="section">
+                <h2>Transaction Lookup</h2>
+                
+                <div class="form-group">
+                    <label>Transaction Hash</label>
+                    <input type="text" id="txHash" placeholder="0x...">
+                </div>
+                
+                <button class="btn btn-primary" onclick="getTransaction()">Get Transaction</button>
+                
+                <div class="result-box" id="txResult">Transaction details will appear here...</div>
+            </div>
+        </div>
+        
+        <!-- API Tab -->
+        <div id="api" class="tab-content">
+            <div class="section">
+                <h2>API Endpoints</h2>
+                <p>Available API endpoints for programmatic access:</p>
+                <div class="result-box">
+                    <strong>GET /api/status</strong> - Get all blockchain data
+                    <br><br>
+                    <strong>GET /api/chain-id</strong> - Get chain ID
+                    <br><br>
+                    <strong>GET /api/block-number</strong> - Get current block number
+                    <br><br>
+                    <strong>GET /api/gas-price</strong> - Get current gas price
+                    <br><br>
+                    <strong>GET /api/node-info</strong> - Get node information
+                    <br><br>
+                    <strong>GET /api/block/&lt;block_num&gt;</strong> - Get specific block
+                    <br><br>
+                    <strong>GET /api/balance/&lt;address&gt;</strong> - Get address balance
+                    <br><br>
+                    <strong>GET /api/transaction-count/&lt;address&gt;</strong> - Get transaction count
+                    <br><br>
+                    <strong>GET /api/transaction/&lt;tx_hash&gt;</strong> - Get transaction by hash
+                    <br><br>
+                    <strong>GET /api/recent-blocks</strong> - Get recent blocks
+                    <br><br>
+                    <strong>POST /api/rpc</strong> - Proxy RPC calls
+                    <pre>{"method": "eth_blockNumber", "params": []}</pre>
+                    <br><br>
+                    <strong>GET /api/debug</strong> - Debug endpoint (shows cache and triggers fetch)
+                </div>
+                <button class="btn btn-primary" onclick="testDebug()" style="margin-top: 20px;">Test Debug Endpoint</button>
+                <div class="result-box" id="debugResult" style="display: none;">Debug output will appear here...</div>
+            </div>
+        </div>
+        
+        <div class="update-info">
+            🔄 Auto-updating every second | Oracle API running on Python Flask
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin;
+        let updateInterval = null;
+        
+        // Initialize
+        window.onload = function() {
+            loadStatus();
+            // Update every second
+            updateInterval = setInterval(loadStatus, 1000);
+        };
+        
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+        
+        // Load status from API
+        async function loadStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const data = await response.json();
+                
+                // Debug logging (can be removed later)
+                console.log('API Data:', data);
+                
+                // Update status indicator - check if we have ANY data
+                const hasData = data.networkId || data.nodeId || data.chainId || data.blockNumber;
+                if (data.isConnected || hasData) {
+                    document.getElementById('statusDot').className = 'status-indicator online';
+                    document.getElementById('statusText').textContent = 'Connected';
+                    document.getElementById('networkStatus').textContent = 'Online';
+                } else {
+                    document.getElementById('statusDot').className = 'status-indicator offline';
+                    document.getElementById('statusText').textContent = 'Disconnected';
+                    document.getElementById('networkStatus').textContent = 'Offline';
+                }
+                
+                // Update metrics - show whatever data we have
+                if (data.chainIdDec) {
+                    document.getElementById('chainId').textContent = data.chainIdDec;
+                    if (data.chainId) {
+                        document.getElementById('chainIdHex').textContent = `Hex: ${data.chainId}`;
+                    }
+                } else if (data.chainId && data.chainId !== 'null') {
+                    document.getElementById('chainId').textContent = data.chainId;
+                    document.getElementById('chainIdHex').textContent = '';
+                } else {
+                    document.getElementById('chainId').textContent = '-';
+                    document.getElementById('chainIdHex').textContent = '';
+                }
+                
+                if (data.blockNumberDec) {
+                    document.getElementById('blockNumber').textContent = data.blockNumberDec;
+                    if (data.blockNumber) {
+                        document.getElementById('blockNumberHex').textContent = `Hex: ${data.blockNumber}`;
+                    }
+                } else if (data.blockNumber && data.blockNumber !== 'null') {
+                    document.getElementById('blockNumber').textContent = data.blockNumber;
+                    document.getElementById('blockNumberHex').textContent = '';
+                } else {
+                    document.getElementById('blockNumber').textContent = '-';
+                    document.getElementById('blockNumberHex').textContent = '';
+                }
+                
+                // Show all available data
+                document.getElementById('gasPrice').textContent = (data.gasPrice && data.gasPrice !== 'null') ? data.gasPrice : '-';
+                
+                // Handle nodeVersion - extract from object if needed
+                let nodeVersionDisplay = '-';
+                if (data.nodeVersion && data.nodeVersion !== 'null' && data.nodeVersion !== 'None') {
+                    if (typeof data.nodeVersion === 'object') {
+                        nodeVersionDisplay = data.nodeVersion.version || data.nodeVersion.nodeVersion || JSON.stringify(data.nodeVersion);
+                    } else {
+                        nodeVersionDisplay = String(data.nodeVersion);
+                    }
+                }
+                document.getElementById('nodeVersion').textContent = nodeVersionDisplay;
+                
+                // Handle networkId - extract from object/string if needed
+                let networkIdDisplay = '-';
+                if (data.networkId && data.networkId !== 'null' && data.networkId !== 'None') {
+                    if (typeof data.networkId === 'object') {
+                        networkIdDisplay = data.networkId.networkID || data.networkId.networkId || String(data.networkId);
+                    } else if (typeof data.networkId === 'string' && data.networkId.includes("'networkID'")) {
+                        // Handle Python dict string representation: "{'networkID': '5'}"
+                        try {
+                            const match = data.networkId.match(/'networkID':\s*'([^']+)'/);
+                            if (match) networkIdDisplay = match[1];
+                            else networkIdDisplay = data.networkId;
+                        } catch (e) {
+                            networkIdDisplay = data.networkId;
+                        }
+                    } else {
+                        networkIdDisplay = String(data.networkId);
+                    }
+                }
+                document.getElementById('networkId').textContent = networkIdDisplay;
+                
+                // Handle nodeId - extract from object if needed
+                let nodeIdDisplay = '-';
+                if (data.nodeId && data.nodeId !== 'null' && data.nodeId !== 'None') {
+                    if (typeof data.nodeId === 'object') {
+                        nodeIdDisplay = data.nodeId.nodeID || data.nodeId.nodeId || String(data.nodeId);
+                    } else {
+                        nodeIdDisplay = String(data.nodeId);
+                    }
+                }
+                document.getElementById('nodeId').textContent = nodeIdDisplay;
+                document.getElementById('txCount').textContent = data.txCount || '0';
+                document.getElementById('currencySymbol').textContent = (data.currencySymbol && data.currencySymbol !== 'null') ? data.currencySymbol : '-';
+                document.getElementById('chainName').textContent = (data.chainName && data.chainName !== 'null') ? data.chainName : '-';
+                
+                if (data.blockTimestamp && data.blockTimestamp !== 'null') {
+                    try {
+                        const timestamp = parseInt(data.blockTimestamp);
+                        if (!isNaN(timestamp)) {
+                            const date = new Date(timestamp * 1000);
+                            document.getElementById('blockTimestamp').textContent = date.toLocaleString();
+                        } else {
+                            document.getElementById('blockTimestamp').textContent = data.blockTimestamp;
+                        }
+                    } catch (e) {
+                        document.getElementById('blockTimestamp').textContent = data.blockTimestamp || '-';
+                    }
+                } else {
+                    document.getElementById('blockTimestamp').textContent = '-';
+                }
+                
+                // Update last update time
+                if (data.lastUpdate) {
+                    try {
+                        const updateTime = new Date(data.lastUpdate);
+                        document.getElementById('lastUpdate').textContent = 
+                            `Last update: ${updateTime.toLocaleTimeString()}`;
+                    } catch (e) {
+                        document.getElementById('lastUpdate').textContent = `Last update: ${data.lastUpdate}`;
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error loading status:', error);
+                document.getElementById('statusDot').className = 'status-indicator offline';
+                document.getElementById('statusText').textContent = `Error: ${error.message}`;
+            }
+        }
+        
+        // Query balance
+        async function queryBalance() {
+            const address = document.getElementById('queryAddress').value;
+            if (!address) {
+                alert('Please enter an address');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/balance/${address}`);
+                const data = await response.json();
+                document.getElementById('queryResult').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('queryResult').className = 'result-box success';
+            } catch (error) {
+                document.getElementById('queryResult').textContent = `Error: ${error.message}`;
+                document.getElementById('queryResult').className = 'result-box error';
+            }
+        }
+        
+        // Query transaction count
+        async function queryTransactionCount() {
+            const address = document.getElementById('queryAddress').value;
+            if (!address) {
+                alert('Please enter an address');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/transaction-count/${address}`);
+                const data = await response.json();
+                document.getElementById('queryResult').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('queryResult').className = 'result-box success';
+            } catch (error) {
+                document.getElementById('queryResult').textContent = `Error: ${error.message}`;
+                document.getElementById('queryResult').className = 'result-box error';
+            }
+        }
+        
+        // Query block
+        async function queryBlock() {
+            const blockNum = document.getElementById('queryBlock').value;
+            if (!blockNum) {
+                alert('Please enter a block number');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/block/${blockNum}`);
+                const data = await response.json();
+                document.getElementById('queryResult').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('queryResult').className = 'result-box success';
+            } catch (error) {
+                document.getElementById('queryResult').textContent = `Error: ${error.message}`;
+                document.getElementById('queryResult').className = 'result-box error';
+            }
+        }
+        
+        // Get transaction
+        async function getTransaction() {
+            const txHash = document.getElementById('txHash').value;
+            if (!txHash) {
+                alert('Please enter a transaction hash');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/transaction/${txHash}`);
+                const data = await response.json();
+                document.getElementById('txResult').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('txResult').className = data.transaction ? 'result-box success' : 'result-box error';
+            } catch (error) {
+                document.getElementById('txResult').textContent = `Error: ${error.message}`;
+                document.getElementById('txResult').className = 'result-box error';
+            }
+        }
+        
+        // Load recent blocks
+        async function loadRecentBlocks() {
+            document.getElementById('blockList').textContent = 'Loading...';
+            try {
+                const response = await fetch(`${API_BASE}/api/recent-blocks`);
+                const data = await response.json();
+                
+                if (data.blocks && data.blocks.length > 0) {
+                    let html = '';
+                    data.blocks.forEach(block => {
+                        const timestamp = block.timestamp ? new Date(parseInt(block.timestamp) * 1000).toLocaleString() : 'N/A';
+                        html += `
+                            <div class="block-item">
+                                <h4>Block ${block.number || 'N/A'}</h4>
+                                <div class="meta">
+                                    Hash: ${block.hash || 'N/A'}<br>
+                                    Timestamp: ${timestamp}<br>
+                                    Transactions: ${block.transactions ? block.transactions.length : 0}<br>
+                                    Gas Used: ${block.gasUsed || 'N/A'}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    document.getElementById('blockList').innerHTML = html;
+                } else {
+                    document.getElementById('blockList').textContent = 'No blocks found';
+                }
+            } catch (error) {
+                document.getElementById('blockList').textContent = `Error: ${error.message}`;
+            }
+        }
+        
+        // Load blocks on tab switch
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                if (this.textContent.includes('Blocks')) {
+                    setTimeout(loadRecentBlocks, 100);
+                }
+            });
+        });
+        
+        // Test debug endpoint
+        async function testDebug() {
+            try {
+                const response = await fetch(`${API_BASE}/api/debug`);
+                const data = await response.json();
+                document.getElementById('debugResult').style.display = 'block';
+                document.getElementById('debugResult').textContent = JSON.stringify(data, null, 2);
+                document.getElementById('debugResult').className = 'result-box success';
+            } catch (error) {
+                document.getElementById('debugResult').style.display = 'block';
+                document.getElementById('debugResult').textContent = `Error: ${error.message}`;
+                document.getElementById('debugResult').className = 'result-box error';
+            }
+        }
+    </script>
+</body>
+</html>
+

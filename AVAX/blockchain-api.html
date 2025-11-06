@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUEL L1 Blockchain CRUD API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .tab:hover {
+            background: #e9ecef;
+        }
+        
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 40px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .result-box {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 20px;
+            margin-top: 20px;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .result-box.success {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .result-box.error {
+            border-color: #dc3545;
+            background: #f8d7da;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .info-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .info-card label {
+            display: block;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            text-transform: uppercase;
+        }
+        
+        .info-card value {
+            display: block;
+            font-size: 1.1em;
+            color: #333;
+            word-break: break-all;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-indicator.online {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+        
+        .status-indicator.offline {
+            background: #dc3545;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .transaction-list {
+            list-style: none;
+        }
+        
+        .transaction-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ FUEL L1 Blockchain CRUD API</h1>
+            <p>Interactive Blockchain Management Interface</p>
+            <div id="connectionStatus" style="margin-top: 15px;">
+                <span class="status-indicator offline" id="statusDot"></span>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('overview')">Overview</button>
+            <button class="tab" onclick="switchTab('read')">Read Data</button>
+            <button class="tab" onclick="switchTab('create')">Create/Send</button>
+            <button class="tab" onclick="switchTab('transactions')">Transactions</button>
+            <button class="tab" onclick="switchTab('monitor')">Monitor</button>
+        </div>
+        
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="section">
+                <h2>📊 Blockchain Overview</h2>
+                <div class="info-grid" id="overviewGrid">
+                    <div class="info-card">
+                        <label>Network Status</label>
+                        <value id="networkStatus">Checking...</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Chain ID</label>
+                        <value id="chainId">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Current Block</label>
+                        <value id="currentBlock">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Gas Price</label>
+                        <value id="gasPrice">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Node Version</label>
+                        <value id="nodeVersion">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Network ID</label>
+                        <value id="networkId">-</value>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="refreshOverview()">Refresh</button>
+            </div>
+        </div>
+        
+        <!-- Read Data Tab -->
+        <div id="read" class="tab-content">
+            <div class="section">
+                <h2>📖 Read Blockchain Data</h2>
+                
+                <div class="form-group">
+                    <label>Account Address</label>
+                    <input type="text" id="readAddress" placeholder="0x..." value="0xA8B60e1E068806F38974a96229Bb6312d182a0fE">
+                </div>
+                
+                <button class="btn btn-primary" onclick="getBalance()">Get Balance</button>
+                <button class="btn btn-primary" onclick="getTransactionCount()">Get Transaction Count</button>
+                <button class="btn btn-primary" onclick="getBlockInfo()">Get Block Info</button>
+                <button class="btn btn-secondary" onclick="getAllAccounts()">List Recent Blocks</button>
+                
+                <div class="result-box" id="readResult">Results will appear here...</div>
+            </div>
+        </div>
+        
+        <!-- Create/Send Tab -->
+        <div id="create" class="tab-content">
+            <div class="section">
+                <h2>✍️ Create & Send Transactions</h2>
+                
+                <div class="form-group">
+                    <label>From Address</label>
+                    <input type="text" id="fromAddress" placeholder="0x..." value="0xA8B60e1E068806F38974a96229Bb6312d182a0fE">
+                </div>
+                
+                <div class="form-group">
+                    <label>To Address</label>
+                    <input type="text" id="toAddress" placeholder="0x...">
+                </div>
+                
+                <div class="form-group">
+                    <label>Amount (in AVAX/Wei)</label>
+                    <input type="text" id="amount" placeholder="0x0 or 1000000000000000000">
+                </div>
+                
+                <div class="form-group">
+                    <label>Gas Limit (optional)</label>
+                    <input type="text" id="gasLimit" placeholder="21000">
+                </div>
+                
+                <div class="form-group">
+                    <label>Gas Price (optional)</label>
+                    <input type="text" id="gasPriceInput" placeholder="Auto">
+                </div>
+                
+                <div class="form-group">
+                    <label>Data (hex, optional)</label>
+                    <input type="text" id="txData" placeholder="0x">
+                </div>
+                
+                <button class="btn btn-success" onclick="estimateGas()">Estimate Gas</button>
+                <button class="btn btn-primary" onclick="prepareTransaction()">Prepare Transaction</button>
+                <button class="btn btn-secondary" onclick="createAccount()">Generate Test Account</button>
+                
+                <div class="result-box" id="createResult">Transaction details will appear here...</div>
+            </div>
+        </div>
+        
+        <!-- Transactions Tab -->
+        <div id="transactions" class="tab-content">
+            <div class="section">
+                <h2>🔍 Transaction History</h2>
+                
+                <div class="form-group">
+                    <label>Transaction Hash</label>
+                    <input type="text" id="txHash" placeholder="0x...">
+                </div>
+                
+                <button class="btn btn-primary" onclick="getTransaction()">Get Transaction</button>
+                <button class="btn btn-primary" onclick="getTransactionReceipt()">Get Receipt</button>
+                <button class="btn btn-secondary" onclick="getRecentTransactions()">Recent Transactions</button>
+                
+                <div class="result-box" id="txResult">Transaction details will appear here...</div>
+            </div>
+        </div>
+        
+        <!-- Monitor Tab -->
+        <div id="monitor" class="tab-content">
+            <div class="section">
+                <h2>📊 Real-time Monitoring</h2>
+                
+                <div class="info-grid">
+                    <div class="info-card">
+                        <label>Latest Block</label>
+                        <value id="monitorBlock">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Block Time</label>
+                        <value id="monitorTime">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Pending Transactions</label>
+                        <value id="pendingTx">-</value>
+                    </div>
+                    <div class="info-card">
+                        <label>Network Hash Rate</label>
+                        <value id="hashRate">-</value>
+                    </div>
+                </div>
+                
+                <button class="btn btn-primary" onclick="startMonitoring()">Start Monitoring</button>
+                <button class="btn btn-secondary" onclick="stopMonitoring()">Stop Monitoring</button>
+                
+                <div class="result-box" id="monitorResult">Monitoring data will appear here...</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Configuration
+        const BASE_URL = 'https://6bb8f41d3f8d134aa90f2a1e88c6e789995ef0d1-9650.dstack-pha-gpu8.phala.network';
+        const BLOCKCHAIN_ID = '2CBvvuNWUUpC6QSEP4Hxw6imwXvu9dxu9ucgPfy3BaUeimqrnu';
+        const RPC_URL = `${BASE_URL}/ext/info`;
+        const BLOCKCHAIN_RPC = `${BASE_URL}/ext/bc/${BLOCKCHAIN_ID}/rpc`;
+        
+        let monitoringInterval = null;
+        
+        // Initialize
+        window.onload = function() {
+            // Try to load from JSON data file first (updated by shell script)
+            loadFromJsonData();
+            checkConnection();
+            refreshOverview();
+            // Auto-refresh every 5 seconds
+            setInterval(function() {
+                loadFromJsonData();
+                refreshOverview();
+            }, 5000);
+        };
+        
+        // Load data from JSON file (created by update-html-realtime.sh)
+        async function loadFromJsonData() {
+            try {
+                const response = await fetch('blockchain-api.data.json?t=' + Date.now());
+                if (response.ok) {
+                    const data = await response.json();
+                    window.BLOCKCHAIN_DATA = data;
+                    
+                    // Update UI immediately
+                    if (data.isConnected) {
+                        document.getElementById('statusDot').className = 'status-indicator online';
+                        document.getElementById('statusText').textContent = 'Connected';
+                        document.getElementById('networkStatus').textContent = 'Online';
+                        
+                        if (data.chainId && data.chainId !== 'null') {
+                            document.getElementById('chainId').textContent = data.chainIdDec || data.chainId;
+                        }
+                        if (data.blockNumber && data.blockNumber !== 'null') {
+                            document.getElementById('currentBlock').textContent = data.blockNumberDec || data.blockNumber;
+                        }
+                        if (data.gasPrice && data.gasPrice !== 'null') {
+                            document.getElementById('gasPrice').textContent = data.gasPrice;
+                        }
+                        if (data.nodeVersion && data.nodeVersion !== 'N/A') {
+                            document.getElementById('nodeVersion').textContent = data.nodeVersion;
+                        }
+                        if (data.networkId && data.networkId !== 'N/A') {
+                            document.getElementById('networkId').textContent = data.networkId;
+                        }
+                    }
+                }
+            } catch (error) {
+                // JSON file not available, continue with normal RPC calls
+                console.log('JSON data file not available, using RPC calls');
+            }
+        }
+        
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+        
+        // Check connection
+        async function checkConnection() {
+            try {
+                const response = await fetch(RPC_URL, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        id: 1,
+                        method: 'info.getNodeVersion',
+                        params: {}
+                    })
+                });
+                
+                if (response.ok) {
+                    document.getElementById('statusDot').className = 'status-indicator online';
+                    document.getElementById('statusText').textContent = 'Connected';
+                } else {
+                    throw new Error('Connection failed');
+                }
+            } catch (error) {
+                document.getElementById('statusDot').className = 'status-indicator offline';
+                document.getElementById('statusText').textContent = 'Disconnected';
+            }
+        }
+        
+        // RPC Call helper
+        async function rpcCall(method, params = []) {
+            try {
+                const response = await fetch(BLOCKCHAIN_RPC, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        id: 1,
+                        method: method,
+                        params: params
+                    })
+                });
+                
+                if (!response.ok) {
+                    const text = await response.text();
+                    return {error: `HTTP ${response.status}: ${text}`};
+                }
+                
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                return {error: error.message, details: 'Check CORS or node availability'};
+            }
+        }
+        
+        // Info RPC Call
+        async function infoRpcCall(method, params = {}) {
+            try {
+                const response = await fetch(RPC_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        id: 1,
+                        method: method,
+                        params: params
+                    })
+                });
+                
+                if (!response.ok) {
+                    const text = await response.text();
+                    return {error: `HTTP ${response.status}: ${text}`};
+                }
+                
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                return {error: error.message, details: 'Check CORS or node availability'};
+            }
+        }
+        
+        // Refresh Overview
+        async function refreshOverview() {
+            const chainId = await rpcCall('eth_chainId', []);
+            const blockNumber = await rpcCall('eth_blockNumber', []);
+            const gasPrice = await rpcCall('eth_gasPrice', []);
+            const nodeVersion = await infoRpcCall('info.getNodeVersion', {});
+            const networkId = await infoRpcCall('info.getNetworkID', {});
+            
+            document.getElementById('chainId').textContent = chainId.result || '-';
+            document.getElementById('currentBlock').textContent = blockNumber.result || '-';
+            document.getElementById('gasPrice').textContent = gasPrice.result || '-';
+            document.getElementById('nodeVersion').textContent = nodeVersion.result || '-';
+            document.getElementById('networkId').textContent = networkId.result || '-';
+            document.getElementById('networkStatus').textContent = 'Online';
+        }
+        
+        // Get Balance
+        async function getBalance() {
+            const address = document.getElementById('readAddress').value;
+            const result = await rpcCall('eth_getBalance', [address, 'latest']);
+            document.getElementById('readResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('readResult').className = 'result-box success';
+        }
+        
+        // Get Transaction Count
+        async function getTransactionCount() {
+            const address = document.getElementById('readAddress').value;
+            const result = await rpcCall('eth_getTransactionCount', [address, 'latest']);
+            document.getElementById('readResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('readResult').className = 'result-box success';
+        }
+        
+        // Get Block Info
+        async function getBlockInfo() {
+            const result = await rpcCall('eth_getBlockByNumber', ['latest', true]);
+            document.getElementById('readResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('readResult').className = 'result-box success';
+        }
+        
+        // Get All Accounts (Recent Blocks)
+        async function getAllAccounts() {
+            const blockNumber = await rpcCall('eth_blockNumber', []);
+            const result = await rpcCall('eth_getBlockByNumber', ['latest', false]);
+            document.getElementById('readResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('readResult').className = 'result-box success';
+        }
+        
+        // Estimate Gas
+        async function estimateGas() {
+            const from = document.getElementById('fromAddress').value;
+            const to = document.getElementById('toAddress').value;
+            const amount = document.getElementById('amount').value || '0x0';
+            
+            const tx = {
+                from: from,
+                to: to,
+                value: amount
+            };
+            
+            const result = await rpcCall('eth_estimateGas', [tx]);
+            document.getElementById('createResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('createResult').className = 'result-box success';
+        }
+        
+        // Prepare Transaction
+        async function prepareTransaction() {
+            const from = document.getElementById('fromAddress').value;
+            const to = document.getElementById('toAddress').value;
+            const amount = document.getElementById('amount').value || '0x0';
+            const gasLimit = document.getElementById('gasLimit').value || '21000';
+            const data = document.getElementById('txData').value || '0x';
+            
+            // Get gas price
+            const gasPriceResult = await rpcCall('eth_gasPrice', []);
+            const gasPrice = document.getElementById('gasPriceInput').value || gasPriceResult.result;
+            
+            // Get nonce
+            const nonceResult = await rpcCall('eth_getTransactionCount', [from, 'latest']);
+            
+            const tx = {
+                from: from,
+                to: to,
+                value: amount,
+                gas: '0x' + parseInt(gasLimit).toString(16),
+                gasPrice: gasPrice,
+                nonce: nonceResult.result,
+                data: data
+            };
+            
+            document.getElementById('createResult').textContent = 
+                'Transaction Prepared:\n\n' + 
+                JSON.stringify(tx, null, 2) + 
+                '\n\n⚠️ To send this transaction, you need to:\n' +
+                '1. Sign it with the private key\n' +
+                '2. Send using eth_sendRawTransaction\n' +
+                '3. Use a wallet or signing library (web3.js, ethers.js)';
+            document.getElementById('createResult').className = 'result-box';
+        }
+        
+        // Create Account (generate address)
+        function createAccount() {
+            // Generate a random address (for demo - in production use proper key generation)
+            const randomBytes = Array.from({length: 20}, () => 
+                Math.floor(Math.random() * 256).toString(16).padStart(2, '0')
+            ).join('');
+            const address = '0x' + randomBytes;
+            
+            document.getElementById('createResult').textContent = 
+                `Generated Test Address:\n\n${address}\n\n` +
+                `⚠️ This is a demo address. For real accounts, use:\n` +
+                `- MetaMask\n` +
+                `- web3.js: web3.eth.accounts.create()\n` +
+                `- ethers.js: ethers.Wallet.createRandom()`;
+            document.getElementById('createResult').className = 'result-box';
+        }
+        
+        // Get Transaction
+        async function getTransaction() {
+            const txHash = document.getElementById('txHash').value;
+            const result = await rpcCall('eth_getTransactionByHash', [txHash]);
+            document.getElementById('txResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('txResult').className = result.error ? 'result-box error' : 'result-box success';
+        }
+        
+        // Get Transaction Receipt
+        async function getTransactionReceipt() {
+            const txHash = document.getElementById('txHash').value;
+            const result = await rpcCall('eth_getTransactionReceipt', [txHash]);
+            document.getElementById('txResult').textContent = JSON.stringify(result, null, 2);
+            document.getElementById('txResult').className = result.error ? 'result-box error' : 'result-box success';
+        }
+        
+        // Get Recent Transactions
+        async function getRecentTransactions() {
+            const block = await rpcCall('eth_getBlockByNumber', ['latest', true]);
+            if (block.result && block.result.transactions) {
+                document.getElementById('txResult').textContent = 
+                    `Block: ${block.result.number}\n` +
+                    `Transactions: ${block.result.transactions.length}\n\n` +
+                    JSON.stringify(block.result.transactions.slice(0, 10), null, 2);
+            } else {
+                document.getElementById('txResult').textContent = 'No transactions found in latest block';
+            }
+            document.getElementById('txResult').className = 'result-box';
+        }
+        
+        // Start Monitoring
+        function startMonitoring() {
+            if (monitoringInterval) return;
+            
+            monitoringInterval = setInterval(async () => {
+                const block = await rpcCall('eth_blockNumber', []);
+                const blockInfo = await rpcCall('eth_getBlockByNumber', ['latest', false]);
+                
+                document.getElementById('monitorBlock').textContent = block.result || '-';
+                document.getElementById('monitorTime').textContent = new Date().toLocaleTimeString();
+                
+                if (blockInfo.result) {
+                    document.getElementById('pendingTx').textContent = blockInfo.result.transactions?.length || 0;
+                }
+                
+                document.getElementById('monitorResult').textContent = 
+                    `Last Update: ${new Date().toLocaleString()}\n` +
+                    `Block: ${block.result}\n` +
+                    JSON.stringify(blockInfo.result, null, 2);
+            }, 5000);
+            
+            document.getElementById('monitorResult').textContent = 'Monitoring started...';
+        }
+        
+        // Stop Monitoring
+        function stopMonitoring() {
+            if (monitoringInterval) {
+                clearInterval(monitoringInterval);
+                monitoringInterval = null;
+                document.getElementById('monitorResult').textContent = 'Monitoring stopped.';
+            }
+        }
+    </script>
+</body>
+</html>
+

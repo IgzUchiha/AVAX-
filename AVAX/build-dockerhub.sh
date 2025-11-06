@@ -40,11 +40,20 @@ echo "Building Docker image: ${IMAGE_NAME}"
 echo "Platform: linux/amd64 (required for Phala tappd)"
 echo "=========================================="
 
+# Ensure buildx is available and create builder if needed
+if ! docker buildx ls | grep -q "multibuilder"; then
+    echo "Creating buildx builder..."
+    docker buildx create --name multibuilder --use --driver docker-container || true
+    docker buildx use multibuilder
+fi
+
 # Build for AMD64 architecture
+echo "Building with buildx for linux/amd64..."
 docker buildx build \
     --platform linux/amd64 \
     --tag ${IMAGE_NAME} \
     --load \
+    --progress=plain \
     .
 
 if [ $? -eq 0 ]; then

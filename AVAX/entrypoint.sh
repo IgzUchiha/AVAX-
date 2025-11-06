@@ -1,5 +1,6 @@
 #!/bin/bash
-set -e
+# Use set +e for init-testnet.sh, but check exit codes
+set +e
 
 echo "=========================================="
 echo "Starting FUEL L1 Blockchain Node"
@@ -9,9 +10,23 @@ echo "Validator Owner: $VALIDATOR_OWNER"
 echo "Network Mode: ${NETWORK_MODE:-testnet}"
 echo "=========================================="
 
+# Verify Avalanche CLI is available
+if command -v avalanche &> /dev/null; then
+    echo "✓ Avalanche CLI available: $(avalanche --version 2>&1 | head -1 || echo 'installed')"
+else
+    echo "⚠ Warning: Avalanche CLI not found in PATH"
+fi
+
 # Initialize testnet on first boot
 echo "Running testnet initialization..."
 /usr/local/bin/init-testnet.sh
+INIT_EXIT=$?
+if [ $INIT_EXIT -ne 0 ]; then
+    echo "⚠ Warning: init-testnet.sh exited with code $INIT_EXIT"
+    echo "Continuing anyway - node may work without full initialization"
+else
+    echo "✓ Testnet initialization completed successfully"
+fi
 
 # Load environment configuration
 if [ -f /root/.avalanchego/.env ]; then
@@ -43,10 +58,12 @@ AVALANCHE_ARGS=(
     "--subnet-config-dir=/root/.avalanchego/configs/subnets"
     "--plugin-dir=/root/.avalanchego/plugins"
     "--api-admin-enabled=true"
-    "--api-keystore-enabled=true"
     "--api-metrics-enabled=true"
     "--index-enabled=true"
+    "--http-allowed-hosts=*"
 )
+# Note: --api-keystore-enabled was removed in AvalancheGo v1.13.5
+# Keystore API is enabled by default when --api-admin-enabled=true
 
 # Add bootstrap configuration if available
 if [ -n "$BOOTSTRAP_IPS" ]; then
@@ -90,6 +107,15 @@ cleanup() {
 }
 trap cleanup SIGTERM SIGINT
 
+# Verify AvalancheGo binary exists before starting
+if [ ! -f "$AVALANCHE_CMD" ]; then
+    echo "❌ ERROR: AvalancheGo binary not found at $AVALANCHE_CMD"
+    echo "Listing /opt/avalanchego:"
+    ls -la /opt/avalanchego/ || echo "Directory doesn't exist"
+    exit 1
+fi
+
 # Start AvalancheGo (this blocks)
+echo "Executing: $AVALANCHE_CMD ${AVALANCHE_ARGS[*]}"
 exec "$AVALANCHE_CMD" "${AVALANCHE_ARGS[@]}"
 

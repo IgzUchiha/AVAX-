@@ -16,17 +16,19 @@ RUN apt-get update && apt-get install -y \
     python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
-# Install AvalancheGo
-ARG AVALANCHE_VERSION=v1.11.11
+# Install AvalancheGo - Use latest stable version
+ARG AVALANCHE_VERSION=v1.13.5
 WORKDIR /opt
 RUN wget https://github.com/ava-labs/avalanchego/releases/download/${AVALANCHE_VERSION}/avalanchego-linux-amd64-${AVALANCHE_VERSION}.tar.gz && \
     tar -xvf avalanchego-linux-amd64-${AVALANCHE_VERSION}.tar.gz && \
     rm avalanchego-linux-amd64-${AVALANCHE_VERSION}.tar.gz && \
     mv avalanchego-${AVALANCHE_VERSION} avalanchego
 
-# Install Avalanche CLI
-RUN curl -sSfL https://raw.githubusercontent.com/ava-labs/avalanche-cli/main/scripts/install.sh | sh -s -- -b /usr/local/bin
-ENV PATH="/root/.avalanche-cli/bin:${PATH}"
+# Install Avalanche CLI (installs to /usr/local/bin, already in PATH)
+RUN curl -sSfL https://raw.githubusercontent.com/ava-labs/avalanche-cli/main/scripts/install.sh | sh -s -- -b /usr/local/bin && \
+    avalanche --version || echo "Avalanche CLI installed"
+# Note: CLI installs to /usr/local/bin which is already in default PATH
+# The CLI stores keys/config in /root/.avalanche-cli/ automatically
 
 # Create necessary directories
 RUN mkdir -p /root/.avalanchego/configs/chains /root/.avalanchego/configs/subnets /root/.avalanchego/logs

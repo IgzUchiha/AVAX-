@@ -1,5 +1,6 @@
 #!/bin/bash
-set -e
+# Don't exit on errors - let's see what happens
+set +e
 
 # Testnet initialization script for FUEL L1
 # This script sets up the Avalanche testnet configuration on first boot
@@ -95,8 +96,14 @@ EOF
         
         # Set network ID for Fuji testnet
         export AVAX_NETWORK_ID=5
-        export BOOTSTRAP_IPS="$(wget -qO- https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ips-fuji.txt | head -5 | tr '\n' ',')"
-        export BOOTSTRAP_IDS="$(wget -qO- https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ids-fuji.txt | head -5 | tr '\n' ',')"
+        # Bootstrap IPs/IDs - don't fail if wget fails
+        BOOTSTRAP_IPS_TMP=$(wget -qO- --timeout=5 https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ips-fuji.txt 2>/dev/null | head -5 | tr '\n' ',' || echo "")
+        BOOTSTRAP_IDS_TMP=$(wget -qO- --timeout=5 https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ids-fuji.txt 2>/dev/null | head -5 | tr '\n' ',' || echo "")
+        export BOOTSTRAP_IPS="${BOOTSTRAP_IPS_TMP}"
+        export BOOTSTRAP_IDS="${BOOTSTRAP_IDS_TMP}"
+        if [ -z "$BOOTSTRAP_IPS" ]; then
+            echo "⚠ Warning: Could not fetch bootstrap IPs, continuing without them"
+        fi
         
         echo "✓ Fuji Testnet configuration complete"
         ;;
@@ -136,8 +143,14 @@ EOF
         
         # Mainnet setup
         export AVAX_NETWORK_ID=1
-        export BOOTSTRAP_IPS="$(wget -qO- https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ips-mainnet.txt | head -5 | tr '\n' ',')"
-        export BOOTSTRAP_IDS="$(wget -qO- https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ids-mainnet.txt | head -5 | tr '\n' ',')"
+        # Bootstrap IPs/IDs - don't fail if wget fails
+        BOOTSTRAP_IPS_TMP=$(wget -qO- --timeout=5 https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ips-mainnet.txt 2>/dev/null | head -5 | tr '\n' ',' || echo "")
+        BOOTSTRAP_IDS_TMP=$(wget -qO- --timeout=5 https://raw.githubusercontent.com/ava-labs/avalanche-docs/master/docs/configs-flags/bootstrap-ids-mainnet.txt 2>/dev/null | head -5 | tr '\n' ',' || echo "")
+        export BOOTSTRAP_IPS="${BOOTSTRAP_IPS_TMP}"
+        export BOOTSTRAP_IDS="${BOOTSTRAP_IDS_TMP}"
+        if [ -z "$BOOTSTRAP_IPS" ]; then
+            echo "⚠ Warning: Could not fetch bootstrap IPs, continuing without them"
+        fi
         
         echo "✓ Mainnet configuration complete"
         ;;
